@@ -2041,17 +2041,21 @@
 		page.title = STRINGS.pageLabel;
 		page.setAttribute( 'aria-label', STRINGS.pageLabel );
 		page.addEventListener( 'click', () => {
+			const idx = currentFrame();
 			setPrefersPage( true );
 			switchMode( 'stack' );
+			// Keep keyboard focus where the reader is: the way back sits in the first frame.
 			const sw = doc.querySelector( '.view-switch button' );
-			if ( sw ) {
+			if ( idx === 0 && sw ) {
 				sw.focus( { preventScroll: true } );
+			} else {
+				focusFrame( F[ idx ] );
 			}
 		} );
 
 		hud.append( play, list, label, hint, page );
 		doc.body.appendChild( hud );
-		S.hud = { el: hud, play, segs, label, cur: -1, fills: [] };
+		S.hud = { el: hud, play, segs, label, cur: -1, fills: [], hidden: false };
 	}
 
 	/**
@@ -2079,13 +2083,32 @@
 		b.className = 'b-link';
 		b.textContent = STRINGS.board;
 		b.addEventListener( 'click', () => {
+			const idx = currentFrame();
 			setPrefersPage( false );
 			switchMode( wantBoard() ? 'board' : 'stack' );
+			// This button is gone now; give focus to the toggle that brings it back.
+			const toggle = S.hud && S.hud.el.querySelector( '.hud-page' );
+			if ( toggle ) {
+				toggle.focus( { preventScroll: true } );
+			} else {
+				focusFrame( F[ idx ] );
+			}
 		} );
 		sw.appendChild( b );
 		const host = F[ 0 ].el.querySelector( '.hello-copy' ) || F[ 0 ].el;
 		host.appendChild( sw );
 		return true;
+	}
+
+	/** Move keyboard focus to a frame (its section is labelled by its heading) without scrolling. */
+	function focusFrame( fr ) {
+		if ( ! fr ) {
+			return;
+		}
+		if ( ! fr.el.hasAttribute( 'tabindex' ) ) {
+			fr.el.setAttribute( 'tabindex', '-1' );
+		}
+		fr.el.focus( { preventScroll: true } );
 	}
 
 	function removeHud() {
@@ -2121,12 +2144,22 @@
 		}
 		// Hide as soon as the board starts scrolling away, so the bar never covers the footer.
 		const visible = window.scrollY < yForU( S.totalU ) + 40;
-		H.el.classList.toggle( 'is-hidden', ! visible );
+		if ( H.hidden !== ! visible ) {
+			H.hidden = ! visible;
+			H.el.classList.toggle( 'is-hidden', H.hidden );
+			// Out of sight, out of the Tab order.
+			H.el.inert = H.hidden;
+		}
 	}
 
 	let playY = 0;
 	let lastTs = 0;
 	let lastSetY = null;
+
+	/** "Draw it for me" is a toggle: tell assistive tech whether the drawing is playing. */
+	function syncPlayState() {
+		wrap.querySelectorAll( '[data-board-play]' ).forEach( ( b ) => b.setAttribute( 'aria-pressed', S.playing ? 'true' : 'false' ) );
+	}
 
 	function play_() {
 		if ( S.mode !== 'board' || S.playing ) {
@@ -2143,6 +2176,7 @@
 		lastTs = now();
 		lastSetY = null;
 		root.classList.add( 'board-playing' );
+		syncPlayState();
 		if ( S.hud ) {
 			S.hud.play.innerHTML = ICON_PAUSE;
 			S.hud.play.setAttribute( 'aria-label', STRINGS.pause );
@@ -2156,6 +2190,7 @@
 		}
 		S.playing = false;
 		root.classList.remove( 'board-playing' );
+		syncPlayState();
 		if ( S.hud ) {
 			S.hud.play.innerHTML = ICON_PLAY;
 			S.hud.play.setAttribute( 'aria-label', STRINGS.play );
@@ -2325,6 +2360,7 @@
 		buildSegments();
 		layoutScroll();
 		buildHud();
+		syncPlayState();
 		if ( keepU != null ) {
 			window.scrollTo( 0, Math.round( yForU( keepU ) ) );
 		}
@@ -2358,6 +2394,10 @@
 
 	function setMode( mode, keepU ) {
 		teardown();
+		if ( 'scrollRestoration' in history ) {
+			// The board restores its own position on reload; the plain page lets the browser do it.
+			history.scrollRestoration = mode === 'board' ? 'manual' : 'auto';
+		}
 		// Before building: the switch line changes the hello frame's layout.
 		syncViewSwitch( mode );
 		if ( mode === 'board' ) {
@@ -2479,7 +2519,12 @@
 		const NAV_KEYS = [ 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End' ];
 		const stopAll = () => S.playing && stop();
 		window.addEventListener( 'wheel', stopAll, { passive: true } );
-		window.addEventListener( 'touchstart', stopAll, { passive: true } );
+		const stopUnlessControl = ( e ) => {
+			if ( ! onControl( e ) ) {
+				stopAll();
+			}
+		};
+		window.addEventListener( 'touchstart', stopUnlessControl, { passive: true } );
 		window.addEventListener(
 			'pointerdown',
 			( e ) => {
@@ -2517,6 +2562,10 @@
 					stop();
 				} else {
 					play_();
+					// The camera is about to leave this button behind; the HUD's pause button stays put.
+					if ( S.playing && S.hud && doc.activeElement === b ) {
+						S.hud.play.focus( { preventScroll: true } );
+					}
 				}
 			} )
 		);
@@ -2537,6 +2586,12 @@
 
 		// Keyboard focus inside the board: bring that frame into view.
 		let lastFocus = null;
+		doc.addEventListener( 'focusin', ( e ) => {
+			// Focus left the board (HUD, header, footer): coming back to the same element is navigation.
+			if ( ! ( e.target instanceof Node ) || ! board.contains( e.target ) ) {
+				lastFocus = null;
+			}
+		} );
 		board.addEventListener( 'focusin', ( e ) => {
 			if ( S.mode !== 'board' ) {
 				return;
@@ -2648,9 +2703,6 @@
 		try {
 			root.classList.add( 'board-js' );
 			doc.body.appendChild( marker );
-			if ( 'scrollRestoration' in history && wantBoard() ) {
-				history.scrollRestoration = 'manual';
-			}
 			wrap.querySelectorAll( '[data-write]' ).forEach( splitWords );
 
 			const hashFrame = location.hash ? F.find( ( fr ) => `#${ fr.el.id }` === location.hash ) : null;

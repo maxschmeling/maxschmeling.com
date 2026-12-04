@@ -130,6 +130,16 @@ body.home-board::before {
 	outline-width: calc(3px / var(--cam-s, 1));
 }
 
+/* Project cards: keep the ring inside the card's drawn box rather than on top of it. */
+.board-wrap .project-link:focus-visible {
+	outline-offset: calc(8px / var(--cam-s, 1));
+}
+
+/* A frame focused by script (after switching views) is a landmark, not a control. */
+.board-wrap .frame[tabindex="-1"]:focus {
+	outline: none;
+}
+
 /* Strokes ------------------------------------------------------------------ */
 
 .ink {
@@ -146,6 +156,11 @@ body.home-board::before {
 .ink-yellow { stroke: var(--m-yellow); }
 .ink-purple { stroke: var(--m-purple); }
 .ink-gray { stroke: var(--m-gray); }
+
+/* Off the board, lettered labels are small: letter them in the darker text colours. */
+html:not(.board-on) :is(.mind-label, .flow-label) .ink-green { stroke: var(--m-green-text); }
+html:not(.board-on) :is(.mind-label, .flow-label) .ink-red { stroke: var(--m-red-text); }
+html:not(.board-on) :is(.mind-label, .flow-label) .ink-gray { stroke: var(--m-gray-text); }
 
 .ink-hatch {
 	stroke-opacity: 1;
@@ -335,6 +350,13 @@ html:not(.board-js) .b-btn {
 
 html:not(.board-on) .hello-lede {
 	line-height: 1.35;
+}
+
+/* Narrow phones: the circle around "web." needs a little more room above and below. */
+@media (max-width: 400px) {
+	html:not(.board-on) .hello-lede {
+		line-height: 1.6;
+	}
 }
 
 /* Room for the marker circle around "web.": a shorter box keeps the circle off the
@@ -1239,6 +1261,16 @@ html.board-on {
 	opacity: 0;
 	pointer-events: none;
 	transform: translate(-50%, 24px);
+	transition:
+		opacity 0.3s ease,
+		transform 0.3s ease,
+		visibility 0s linear 0.3s;
+	visibility: hidden;
+}
+
+/* The icon is swapped on play/pause; keep taps on the button itself. */
+.hud-play svg {
+	pointer-events: none;
 }
 
 .hud-play {
