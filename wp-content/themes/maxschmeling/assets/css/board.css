@@ -337,9 +337,15 @@ html:not(.board-on) .hello-lede {
 	line-height: 1.35;
 }
 
-/* Room for the marker circle around "web." */
+/* Room for the marker circle around "web.": a shorter box keeps the circle off the
+ * line above, and a little space keeps it off "the". */
 .board-js .hello-web {
+	line-height: 1;
 	margin-left: 0.15em;
+}
+
+.board-stack .hello-web {
+	margin-left: 0.3em;
 }
 
 .hello-intro {
@@ -371,6 +377,10 @@ html:not(.board-on) .hello-link {
 
 .view-switch {
 	margin: 0.4em 0 0 !important;
+}
+
+.board-on .view-switch {
+	display: none;
 }
 
 .view-switch .b-link {
@@ -436,7 +446,7 @@ html:not(.board-on) .hello-link {
 .project-grid {
 	display: grid;
 	gap: 1.4rem;
-	grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
 	margin: 1.4em 0 1.2em !important;
 }
 
@@ -1100,6 +1110,7 @@ html.board-on {
 
 .board-on .life-cap {
 	font-size: 28px;
+	white-space: nowrap;
 }
 
 /* Say hi */
@@ -1353,7 +1364,8 @@ html.board-on {
 		fill: Canvas;
 	}
 
-	.board-ghosts {
+	.board-ghosts,
+	.ink-hl {
 		display: none;
 	}
 }
@@ -1376,7 +1388,7 @@ html.board-on {
 		clip-path: none;
 	}
 
-	.frame {
+	.frame > * {
 		break-inside: avoid;
 	}
 

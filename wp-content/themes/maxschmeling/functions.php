@@ -437,7 +437,7 @@ function maxschmeling_board_head_script(): void {
 	function plain() {
 		if (!c.contains('board-boot')) {
 			c.remove('board-js', 'board-on');
-			c.add('board-stack');
+			c.add('board-stack', 'board-fallback');
 		}
 	}
 	d.addEventListener('DOMContentLoaded', plain);

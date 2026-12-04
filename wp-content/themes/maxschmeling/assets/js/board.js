@@ -567,7 +567,7 @@
 				return null;
 			}
 			const c = o.c || this.c;
-			const path = svgEl( 'path', { d, class: `ink ink-${ c }${ o.hatch ? ' ink-hatch' : '' }` }, o.into || this.g );
+			const path = svgEl( 'path', { d, class: `ink ink-${ c }${ o.hatch ? ' ink-hatch' : '' }${ o.cls ? ` ${ o.cls }` : '' }` }, o.into || this.g );
 			path.style.strokeWidth = o.w ?? this.w;
 			if ( o.opacity != null ) {
 				path.style.opacity = o.opacity;
@@ -1353,6 +1353,7 @@
 						w: h * 0.66,
 						opacity: 0.42,
 						speed: 1.6,
+						cls: 'ink-hl',
 					} );
 					break;
 				}
@@ -2053,18 +2054,23 @@
 		S.hud = { el: hud, play, segs, label, cur: -1, fills: [] };
 	}
 
-	/** On the plain page (by choice), offer the way back to the whiteboard. */
-	function syncViewSwitch() {
-		const show = S.mode === 'stack' && prefersPage() && boardAllowed();
+	/**
+	 * On the plain page (by choice), offer the way back to the whiteboard.
+	 *
+	 * @return {boolean} Whether the page changed.
+	 */
+	function syncViewSwitch( mode = S.mode ) {
+		const show = mode === 'stack' && prefersPage() && boardAllowed();
 		let sw = wrap.querySelector( '.view-switch' );
 		if ( ! show ) {
 			if ( sw ) {
 				sw.remove();
+				return true;
 			}
-			return;
+			return false;
 		}
 		if ( sw ) {
-			return;
+			return false;
 		}
 		sw = doc.createElement( 'p' );
 		sw.className = 'view-switch';
@@ -2074,11 +2080,12 @@
 		b.textContent = STRINGS.board;
 		b.addEventListener( 'click', () => {
 			setPrefersPage( false );
-			switchMode( 'board' );
+			switchMode( wantBoard() ? 'board' : 'stack' );
 		} );
 		sw.appendChild( b );
 		const host = F[ 0 ].el.querySelector( '.hello-copy' ) || F[ 0 ].el;
 		host.appendChild( sw );
+		return true;
 	}
 
 	function removeHud() {
@@ -2286,9 +2293,26 @@
 		S.moving = false;
 	}
 
+	/**
+	 * Finish any CSS transitions the layout switch just started (a reduced-motion
+	 * "0.01ms" rule can make every property transition), so measurements see the
+	 * final layout.
+	 */
+	function settleTransitions() {
+		if ( typeof doc.getAnimations !== 'function' || typeof window.CSSTransition === 'undefined' ) {
+			return;
+		}
+		doc.getAnimations().forEach( ( a ) => {
+			if ( a instanceof window.CSSTransition ) {
+				a.finish();
+			}
+		} );
+	}
+
 	function enterBoard( keepU ) {
 		root.classList.add( 'board-on' );
 		root.classList.remove( 'board-stack' );
+		settleTransitions();
 		S.mode = 'board';
 		board.style.transform = '';
 		layoutBoard();
@@ -2313,6 +2337,7 @@
 	function enterStack() {
 		root.classList.add( 'board-stack' );
 		root.classList.remove( 'board-on' );
+		settleTransitions();
 		S.mode = 'stack';
 		removeHud();
 		board.querySelectorAll( '.board-gen' ).forEach( ( n ) => n.remove() );
@@ -2333,13 +2358,14 @@
 
 	function setMode( mode, keepU ) {
 		teardown();
+		// Before building: the switch line changes the hello frame's layout.
+		syncViewSwitch( mode );
 		if ( mode === 'board' ) {
 			enterBoard( keepU );
 		} else {
 			enterStack();
 		}
 		S.lastW = window.innerWidth;
-		syncViewSwitch();
 	}
 
 	/** Which frame the reader is on right now, in either mode. */
@@ -2410,7 +2436,7 @@
 				lastSetY = null;
 			}
 			updateBoard();
-		} else if ( Math.abs( window.innerWidth - S.lastW ) > 24 ) {
+		} else if ( syncViewSwitch( 'stack' ) || Math.abs( window.innerWidth - S.lastW ) > 24 ) {
 			S.lastW = window.innerWidth;
 			const states = F.map( ( fr ) => fr.played );
 			if ( S.io ) {
@@ -2481,7 +2507,10 @@
 		} );
 
 		wrap.querySelectorAll( '[data-board-play]' ).forEach( ( b ) =>
-			b.addEventListener( 'click', () => {
+			b.addEventListener( 'click', ( e ) => {
+				if ( e.detail > 1 ) {
+					return; // Second click of a double-click.
+				}
 				if ( S.mode !== 'board' ) {
 					F[ 1 ] && goTo( 1 );
 				} else if ( S.playing ) {
@@ -2629,7 +2658,18 @@
 			if ( keepU != null || hashFrame ) {
 				S.introP = 1;
 			}
-			setMode( wantBoard() ? 'board' : 'stack', keepU );
+			// Arrived after the head script fell back to the plain page and the reader
+			// has scrolled into it: stay a plain page, drawn up to where they are.
+			const lateReader = root.classList.contains( 'board-fallback' ) && window.scrollY > 100;
+			root.classList.remove( 'board-fallback' );
+			if ( lateReader ) {
+				const idx = currentFrame();
+				F.forEach( ( fr ) => ( fr.played = fr.i <= idx ) );
+				S.introP = 1;
+				setMode( 'stack' );
+			} else {
+				setMode( wantBoard() ? 'board' : 'stack', keepU );
+			}
 			if ( /[?&]board-debug\b/.test( location.search ) ) {
 				window.boardDebug = { S, F, goTo, play: play_, stop };
 			}
