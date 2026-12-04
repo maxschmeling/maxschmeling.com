@@ -198,3 +198,268 @@ function maxschmeling_menu_fallback(): void {
 	</ul>
 	<?php
 }
+
+/**
+ * Side projects shown on the front page whiteboard.
+ *
+ * Each project has a `name` and `url` (required), and optionally a `status`, a
+ * `description`, a `doodle` (a name from DOODLES in assets/js/board.js) and an
+ * `ink` colour (ink, blue, green, red, yellow, purple, gray). Filter with
+ * `maxschmeling_board_projects`.
+ *
+ * @return array<int, array<string, string>>
+ */
+function maxschmeling_board_projects(): array {
+	$projects = array(
+		array(
+			'name'        => 'RosterManager',
+			'url'         => 'https://rostermanager.app/',
+			'status'      => __( 'Active development', 'maxschmeling' ),
+			'description' => __( 'Teams, tryouts, schedules, and rosters for youth sports clubs.', 'maxschmeling' ),
+			'doodle'      => 'clipboard',
+			'ink'         => 'blue',
+		),
+		array(
+			'name'        => 'EasyTrack HQ',
+			'url'         => 'https://easytrackhq.com/',
+			'status'      => __( 'Active development', 'maxschmeling' ),
+			'description' => __( 'A calm, email-first shared inbox for small support teams.', 'maxschmeling' ),
+			'doodle'      => 'inbox',
+			'ink'         => 'green',
+		),
+		array(
+			'name'        => 'GradeWatch',
+			'url'         => 'https://grade.watch/',
+			'status'      => __( 'Live', 'maxschmeling' ),
+			'description' => __( 'Grade alerts for parents, only when something actually changes.', 'maxschmeling' ),
+			'doodle'      => 'grades',
+			'ink'         => 'red',
+		),
+		array(
+			'name'        => 'BlendedCal',
+			'url'         => 'https://blendedcal.com/',
+			'status'      => __( 'Live', 'maxschmeling' ),
+			'description' => __( 'One clean shared calendar for blended families.', 'maxschmeling' ),
+			'doodle'      => 'calendar',
+			'ink'         => 'purple',
+		),
+		array(
+			'name'        => __( 'Baseball Game Tracker', 'maxschmeling' ),
+			'url'         => 'https://github.com/maxschmeling/baseball-game-tracker',
+			'status'      => __( 'Experiment', 'maxschmeling' ),
+			'description' => __( 'Log the game by voice and keep your eyes on the field.', 'maxschmeling' ),
+			'doodle'      => 'baseball',
+			'ink'         => 'ink',
+		),
+	);
+
+	$projects = (array) apply_filters( 'maxschmeling_board_projects', $projects );
+	$clean    = array();
+
+	foreach ( $projects as $project ) {
+		$project = wp_parse_args(
+			(array) $project,
+			array(
+				'name'        => '',
+				'url'         => '',
+				'status'      => '',
+				'description' => '',
+				'doodle'      => '',
+				'ink'         => 'ink',
+			)
+		);
+		if ( '' === (string) $project['name'] || '' === (string) $project['url'] ) {
+			continue;
+		}
+		$clean[] = $project;
+	}
+
+	return $clean;
+}
+
+/**
+ * Topics on the front page mind map. Filter with `maxschmeling_board_topics`.
+ *
+ * Keyed by slug; each topic has a `label`, a `note`, a `doodle` and an `ink`.
+ * The board layout places the six default slugs (software, ai, design, hardware,
+ * wordpress, life) around the centre, so replace topics rather than adding more.
+ *
+ * @return array<string, array<string, string>>
+ */
+function maxschmeling_board_topics(): array {
+	$topics = array(
+		'software'  => array(
+			'label'  => __( 'Software', 'maxschmeling' ),
+			'note'   => __( 'useful, human tools', 'maxschmeling' ),
+			'doodle' => 'code',
+			'ink'    => 'blue',
+		),
+		'ai'        => array(
+			'label'  => __( 'AI', 'maxschmeling' ),
+			'note'   => __( 'new kinds of interfaces', 'maxschmeling' ),
+			'doodle' => 'sparkles',
+			'ink'    => 'purple',
+		),
+		'design'    => array(
+			'label'  => __( 'Design', 'maxschmeling' ),
+			'note'   => __( 'thoughtful by default', 'maxschmeling' ),
+			'doodle' => 'pencil',
+			'ink'    => 'red',
+		),
+		'hardware'  => array(
+			'label'  => __( 'Hardware', 'maxschmeling' ),
+			'note'   => __( 'connected things', 'maxschmeling' ),
+			'doodle' => 'chip',
+			'ink'    => 'green',
+		),
+		'wordpress' => array(
+			'label'  => __( 'WordPress', 'maxschmeling' ),
+			'note'   => __( 'publishing on the open web', 'maxschmeling' ),
+			'doodle' => 'wp',
+			'ink'    => 'blue',
+		),
+		'life'      => array(
+			'label'  => __( 'Life', 'maxschmeling' ),
+			'note'   => __( 'family, sports, travel', 'maxschmeling' ),
+			'doodle' => 'heart',
+			'ink'    => 'red',
+		),
+	);
+
+	$topics = (array) apply_filters( 'maxschmeling_board_topics', $topics );
+	$clean  = array();
+
+	foreach ( $topics as $slug => $topic ) {
+		// The slug becomes an id and a selector in the template, so keep it simple.
+		$slug  = sanitize_html_class( (string) $slug );
+		$topic = wp_parse_args(
+			(array) $topic,
+			array(
+				'label'  => '',
+				'note'   => '',
+				'doodle' => '',
+				'ink'    => 'ink',
+			)
+		);
+		if ( '' === $slug || '' === (string) $topic['label'] ) {
+			continue;
+		}
+		$clean[ $slug ] = $topic;
+	}
+
+	return $clean;
+}
+
+/**
+ * Version a theme asset by its modification time so deploys bust caches.
+ *
+ * @param string $relative_path Path inside the theme directory.
+ */
+function maxschmeling_asset_version( string $relative_path ): string {
+	$file = get_template_directory() . '/' . ltrim( $relative_path, '/' );
+
+	return file_exists( $file ) ? (string) filemtime( $file ) : (string) wp_get_theme()->get( 'Version' );
+}
+
+/**
+ * Load the whiteboard styles (with their self-hosted fonts) and script on the front page only.
+ */
+function maxschmeling_board_assets(): void {
+	if ( ! is_front_page() ) {
+		return;
+	}
+
+	wp_enqueue_style(
+		'maxschmeling-board',
+		get_template_directory_uri() . '/assets/css/board.css',
+		array( 'maxschmeling-style' ),
+		maxschmeling_asset_version( 'assets/css/board.css' )
+	);
+	wp_enqueue_script(
+		'maxschmeling-board',
+		get_template_directory_uri() . '/assets/js/board.js',
+		array(),
+		maxschmeling_asset_version( 'assets/js/board.js' ),
+		array(
+			'in_footer' => true,
+			'strategy'  => 'defer',
+		)
+	);
+}
+add_action( 'wp_enqueue_scripts', 'maxschmeling_board_assets' );
+
+/**
+ * Preload the whiteboard fonts on the front page, so lettering and measurements
+ * use the right font from the first build.
+ *
+ * @param array<int, array<string, string>> $resources Resources to preload.
+ * @return array<int, array<string, string>>
+ */
+function maxschmeling_board_preload_fonts( array $resources ): array {
+	if ( ! is_front_page() ) {
+		return $resources;
+	}
+
+	foreach ( array( 'patrick-hand-latin.woff2', 'permanent-marker-latin.woff2' ) as $font ) {
+		$resources[] = array(
+			'href'        => get_template_directory_uri() . '/assets/fonts/' . $font,
+			'as'          => 'font',
+			'type'        => 'font/woff2',
+			'crossorigin' => 'anonymous',
+		);
+	}
+
+	return $resources;
+}
+add_filter( 'wp_preload_resources', 'maxschmeling_board_preload_fonts' );
+
+/**
+ * Pick the whiteboard layout before first paint so the page doesn't jump.
+ *
+ * Mirrors wantBoard() in assets/js/board.js: the moving board needs a window of at
+ * least 900x640, motion allowed, and no "plain page" preference. If board.js never
+ * arrives or fails to parse (it adds `board-boot` when it runs), fall back to the
+ * plain stacked page at DOMContentLoaded, or after 8 seconds if loading stalls. A
+ * late board.js still takes over: it re-adds `board-js` and picks its own mode.
+ */
+function maxschmeling_board_head_script(): void {
+	if ( ! is_front_page() ) {
+		return;
+	}
+
+	$script = <<<'JS'
+(function (d, w) {
+	var c = d.documentElement.classList, p = false;
+	var m = w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	try { p = w.localStorage.getItem('maxschmeling-board-view') === 'page'; } catch (e) {}
+	c.add('board-js');
+	c.add(!m && !p && w.innerWidth >= 900 && w.innerHeight >= 640 ? 'board-on' : 'board-stack');
+	function plain() {
+		if (!c.contains('board-boot')) {
+			c.remove('board-js', 'board-on');
+			c.add('board-stack');
+		}
+	}
+	d.addEventListener('DOMContentLoaded', plain);
+	w.setTimeout(plain, 8000);
+})(document, window);
+JS;
+
+	wp_print_inline_script_tag( $script );
+}
+add_action( 'wp_head', 'maxschmeling_board_head_script', 1 );
+
+/**
+ * Mark the whiteboard front page on <body>.
+ *
+ * @param string[] $classes Body classes.
+ * @return string[]
+ */
+function maxschmeling_board_body_class( array $classes ): array {
+	if ( is_front_page() ) {
+		$classes[] = 'home-board';
+	}
+
+	return $classes;
+}
+add_filter( 'body_class', 'maxschmeling_board_body_class' );

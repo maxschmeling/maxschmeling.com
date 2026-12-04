@@ -1,0 +1,1386 @@
+/*
+ * Whiteboard front page.
+ *
+ * Base rules are the stacked layout used on small screens, with reduced motion,
+ * and without JavaScript. `html.board-on` switches to the single-canvas board,
+ * where every frame is laid out at a fixed 1600px design size and scaled by the
+ * camera in assets/js/board.js.
+ */
+
+/* Fonts, served from the theme (assets/fonts; licences alongside). The unicode ranges
+ * match Google Fonts' subsets, so the latin-ext file only loads when it's needed. */
+
+@font-face {
+	font-display: swap;
+	font-family: "Patrick Hand";
+	font-style: normal;
+	font-weight: 400;
+	src: url("../fonts/patrick-hand-latin.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+	font-display: swap;
+	font-family: "Patrick Hand";
+	font-style: normal;
+	font-weight: 400;
+	src: url("../fonts/patrick-hand-latin-ext.woff2") format("woff2");
+	unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+	font-display: swap;
+	font-family: "Permanent Marker";
+	font-style: normal;
+	font-weight: 400;
+	src: url("../fonts/permanent-marker-latin.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+body.home-board {
+	background: #fbfbf9;
+}
+
+body.home-board::before {
+	content: none;
+}
+
+/* Header on the whiteboard ---------------------------------------------- */
+
+.home-board .site-header {
+	position: relative;
+	z-index: 40;
+}
+
+.board-on .home-board .site-header {
+	left: 0;
+	position: absolute;
+	right: 0;
+	top: 0;
+}
+
+.home-board .site-title {
+	font-family: "Permanent Marker", "Patrick Hand", cursive;
+	font-size: 1.35rem;
+	font-weight: 400;
+	letter-spacing: 0.02em;
+}
+
+.home-board .site-title-mark {
+	color: #2a5db4;
+}
+
+.home-board .primary-navigation a {
+	font-family: "Patrick Hand", "Segoe Print", cursive;
+	font-size: 1.3rem;
+	font-weight: 400;
+}
+
+.home-board .menu-toggle {
+	font-family: "Patrick Hand", "Segoe Print", cursive;
+	font-size: 1rem;
+	letter-spacing: 0.04em;
+}
+
+/* Tokens ------------------------------------------------------------------ */
+
+.board-wrap {
+	--m-ink: #25282c;
+	--m-blue: #2a5db4;
+	--m-green: #2c9454;
+	--m-red: #d4542c;
+	--m-yellow: #e2ad1b;
+	--m-purple: #7a4fb0;
+	--m-gray: #8b9096;
+	/* Darker versions for text, so normal-size writing passes WCAG AA (4.5:1). */
+	--m-green-text: #237a45;
+	--m-red-text: #b8441f;
+	--m-gray-text: #5f646a;
+	--hand: "Patrick Hand", "Segoe Print", "Bradley Hand", "Chalkboard SE", cursive;
+	--marker: "Permanent Marker", "Patrick Hand", "Chalkboard SE", cursive;
+	color: var(--m-ink);
+	font-family: var(--hand);
+	position: relative;
+}
+
+.board-wrap ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.board-wrap a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.board-wrap a:hover {
+	color: var(--m-blue);
+}
+
+.board-wrap :focus-visible {
+	outline: 3px solid var(--m-ink);
+	outline-offset: 18px;
+}
+
+/* On the board the camera scales everything; board.js sets --cam-s on the focused
+ * element so the ring stays ~3 screen px wide and clear of the hand-drawn boxes. */
+.board-on .board-wrap :focus-visible {
+	outline-offset: calc(18px / var(--cam-s, 1));
+	outline-width: calc(3px / var(--cam-s, 1));
+}
+
+/* Strokes ------------------------------------------------------------------ */
+
+.ink {
+	fill: none;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	stroke-opacity: 0.93;
+}
+
+.ink-ink { stroke: var(--m-ink); }
+.ink-blue { stroke: var(--m-blue); }
+.ink-green { stroke: var(--m-green); }
+.ink-red { stroke: var(--m-red); }
+.ink-yellow { stroke: var(--m-yellow); }
+.ink-purple { stroke: var(--m-purple); }
+.ink-gray { stroke: var(--m-gray); }
+
+.ink-hatch {
+	stroke-opacity: 1;
+}
+
+/* Text written by the marker takes the marker's colour. */
+.board-wrap [data-write][data-ink="green"]:not([data-deco]) { color: var(--m-green-text); }
+.board-wrap [data-write][data-ink="blue"]:not([data-deco]) { color: var(--m-blue); }
+.board-wrap [data-write][data-ink="red"]:not([data-deco]) { color: var(--m-red-text); }
+.board-wrap [data-write][data-ink="purple"]:not([data-deco]) { color: var(--m-purple); }
+.board-wrap [data-write][data-ink="gray"]:not([data-deco]) { color: var(--m-gray-text); }
+
+/* Words not written yet are clipped away rather than hidden, so screen readers and
+ * find-in-page still get the whole text. */
+.w-off {
+	clip-path: inset(0 100% 0 0);
+}
+
+/* Hide the board until board.js has hidden the not-yet-drawn ink. If board.js never
+ * runs, the inline head script (functions.php) drops back to the plain page. */
+.board-js:not(.board-ready) .board {
+	visibility: hidden;
+}
+
+/* Instant jumps on the front page: the camera and frame links handle the motion. */
+html.board-js {
+	scroll-behavior: auto;
+}
+
+html:not(.board-on) .board-only,
+.board-on .stack-only {
+	display: none !important;
+}
+
+html:not(.board-js) [data-doodle] {
+	display: none;
+}
+
+[data-doodle] {
+	display: block;
+}
+
+[data-doodle] > svg {
+	display: block;
+	height: auto;
+	overflow: visible;
+	width: 100%;
+}
+
+.board-wrap [data-link] {
+	height: 0;
+	left: 0;
+	position: absolute;
+	top: 0;
+	width: 0;
+}
+
+/* Frames (stacked layout) ---------------------------------------------------- */
+
+.board {
+	position: relative;
+}
+
+.frame {
+	box-sizing: border-box;
+	font-size: clamp(1.15rem, 0.95rem + 0.9vw, 1.45rem);
+	line-height: 1.38;
+	margin: 0 auto;
+	max-width: 64rem;
+	padding: 2.75rem clamp(1.25rem, 5vw, 3rem) 1.5rem;
+	position: relative;
+}
+
+.frame > * {
+	position: relative;
+	z-index: 1;
+}
+
+.frame > .frame-ink {
+	height: 100%;
+	inset: 0;
+	overflow: visible;
+	pointer-events: none;
+	position: absolute;
+	width: 100%;
+	z-index: 0;
+}
+
+.frame p {
+	margin: 0 0 0.8em;
+}
+
+.frame-next {
+	margin: 2rem auto 0;
+	width: 2.6rem;
+}
+
+.b-title {
+	color: var(--m-ink);
+	font-family: var(--marker);
+	font-size: clamp(2.1rem, 1.3rem + 3.4vw, 3.5rem);
+	font-weight: 400;
+	letter-spacing: 0.01em;
+	line-height: 1.05;
+	margin: 0 0 0.35em;
+	text-transform: uppercase;
+}
+
+.b-title[data-ink="blue"] { color: var(--m-blue); }
+.b-title[data-ink="green"] { color: var(--m-green); }
+.b-title[data-ink="red"] { color: var(--m-red); }
+.b-title[data-ink="purple"] { color: var(--m-purple); }
+
+[data-title].is-lettered {
+	line-height: 0;
+}
+
+.is-lettered > .title-ink {
+	display: inline-block;
+	height: auto;
+	max-width: 100%;
+	overflow: visible;
+	vertical-align: top;
+}
+
+.b-kicker {
+	font-size: 0.85em;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+}
+
+.b-note {
+	transform: rotate(-2deg);
+}
+
+.b-btn {
+	appearance: none;
+	background: none;
+	border: 0;
+	color: var(--m-ink);
+	cursor: pointer;
+	display: inline-block;
+	font: inherit;
+	padding: 0.35em 0.8em;
+	transition: transform 160ms ease, color 160ms ease;
+}
+
+.b-btn:hover {
+	color: var(--m-blue);
+	transform: rotate(-1.5deg) translateY(-2px);
+}
+
+html:not(.board-js) .b-btn {
+	border: 2px solid currentColor;
+	border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+}
+
+.b-link {
+	appearance: none;
+	background: none;
+	border: 0;
+	color: inherit;
+	cursor: pointer;
+	font: inherit;
+	padding: 0;
+}
+
+/* Hello */
+
+.frame-hello {
+	display: grid;
+	gap: 0.5rem;
+}
+
+.b-title-xl {
+	font-size: clamp(2.8rem, 1.6rem + 5vw, 4.8rem);
+}
+
+.hello-lede {
+	font-size: 1.5em;
+	line-height: 1.2;
+}
+
+.hello-web {
+	display: inline-block;
+}
+
+html:not(.board-on) .hello-lede {
+	line-height: 1.35;
+}
+
+/* Room for the marker circle around "web." */
+.board-js .hello-web {
+	margin-left: 0.15em;
+}
+
+.hello-intro {
+	max-width: 34em;
+}
+
+.hello-actions {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6em 1.2em;
+}
+
+.hello-art {
+	justify-self: center;
+	width: min(100%, 26rem);
+}
+
+.hello-note {
+	justify-self: center;
+}
+
+/* The note points at the laptop doodle; without the doodle (no JS) it means nothing,
+ * and stacked there's no room for its arrow. */
+html:not(.board-js) .hello-note,
+html:not(.board-on) .hello-link {
+	display: none;
+}
+
+.view-switch {
+	margin: 0.4em 0 0 !important;
+}
+
+.view-switch .b-link {
+	color: var(--m-blue);
+	text-decoration: underline;
+	text-decoration-thickness: 2px;
+	text-underline-offset: 0.2em;
+}
+
+/* Day job */
+
+.work-lede {
+	max-width: 36em;
+}
+
+.flow {
+	align-items: start;
+	display: grid;
+	gap: 0.9rem;
+	justify-items: center;
+	margin: 1.6em 0;
+	position: relative;
+}
+
+.flow-box {
+	margin: 0 !important;
+	padding: 0.5em 0.85em;
+}
+
+.flow-label {
+	display: block;
+	font-family: var(--marker);
+	font-size: 1.15em;
+	line-height: 1.15;
+	text-transform: uppercase;
+}
+
+.flow-tag {
+	font-size: 0.85em;
+	margin: 0 !important;
+	padding-left: 7em;
+}
+
+.work-list li {
+	margin: 0.35em 0;
+	padding-left: 1.3em;
+	position: relative;
+}
+
+.work-callout {
+	margin: 1.6em 0.75rem 1em !important;
+	max-width: 30em;
+	padding: 0.6em 0.9em;
+}
+
+.work-art {
+	margin: 1rem auto 0;
+	width: min(100%, 22rem);
+}
+
+/* Projects */
+
+.project-grid {
+	display: grid;
+	gap: 1.4rem;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+	margin: 1.4em 0 1.2em !important;
+}
+
+.project {
+	padding: 0.9em 1em;
+	position: relative;
+}
+
+.project-link,
+.project-games {
+	align-items: start;
+	color: inherit;
+	display: grid;
+	gap: 0.8em;
+	grid-template-columns: 3.6em minmax(0, 1fr);
+}
+
+.project-icon {
+	width: 3.6em;
+}
+
+.project-name {
+	display: block;
+	font-family: var(--marker);
+	font-size: 1.15em;
+	line-height: 1.1;
+	overflow-wrap: anywhere;
+}
+
+.project-link:hover .project-name {
+	color: var(--m-blue);
+}
+
+.project-status {
+	display: inline-block;
+	font-size: 0.72em;
+	letter-spacing: 0.08em;
+	margin: 0.35em 0 0.25em;
+	text-transform: uppercase;
+}
+
+.project-desc {
+	display: block;
+	font-size: 0.92em;
+	line-height: 1.28;
+}
+
+.project-games .project-desc a {
+	color: var(--m-purple);
+}
+
+.project-games .project-desc a:hover {
+	color: var(--m-blue);
+}
+
+/* Without JS there are no icons or drawn boxes: drop the icon column, add a border. */
+html:not(.board-js) .project-link,
+html:not(.board-js) .project-games,
+html:not(.board-js) .mind-node {
+	display: block;
+}
+
+html:not(.board-js) .project {
+	border: 2px solid var(--m-ink);
+	border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+}
+
+/* Things I think about */
+
+.mind {
+	display: grid;
+	gap: 1.6rem 1.2rem;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	margin: 1.5em 0;
+	position: relative;
+}
+
+.mind-center {
+	display: grid;
+	grid-column: 1 / -1;
+	justify-items: center;
+	justify-self: center;
+	padding: 0.6em 1.2em;
+}
+
+.mind-bulb {
+	width: 5em;
+}
+
+.mind-center-label {
+	display: block;
+	font-family: var(--marker);
+	font-size: 1.3em;
+	text-align: center;
+	text-transform: uppercase;
+}
+
+.mind-node {
+	align-items: center;
+	display: grid;
+	gap: 0.6em;
+	grid-template-columns: 3em minmax(0, 1fr);
+}
+
+.mind-icon {
+	width: 3em;
+}
+
+.mind-label {
+	font-family: var(--marker);
+	font-size: 1.1em;
+	font-weight: 400;
+	line-height: 1.1;
+	margin: 0 0 0.15em;
+	text-transform: uppercase;
+}
+
+.mind-label[data-ink="blue"] { color: var(--m-blue); }
+.mind-label[data-ink="green"] { color: var(--m-green-text); }
+.mind-label[data-ink="red"] { color: var(--m-red-text); }
+.mind-label[data-ink="purple"] { color: var(--m-purple); }
+
+.mind-note {
+	color: #50555b;
+	font-size: 0.9em;
+	margin: 0 !important;
+}
+
+.board-stack .mind-link {
+	display: none;
+}
+
+.mind-lately {
+	margin: 1.6em auto 0 !important;
+	max-width: min(32em, calc(100% - 1.5rem));
+	padding: 0.6em 0.9em;
+}
+
+/* Latest writing */
+
+.notes {
+	display: grid;
+	gap: 1.6rem;
+	grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+	margin: 1.4em 0 1.6em !important;
+}
+
+.sticky-note {
+	background: #fff1a1;
+	box-shadow:
+		0 1px 1px rgba(0, 0, 0, 0.06),
+		0 14px 22px -14px rgba(60, 45, 0, 0.45);
+	min-height: 9em;
+	padding: 1.3em 1.1em 1.1em;
+	position: relative;
+	transform: rotate(var(--rot, 0deg));
+}
+
+.sticky-note::before {
+	background: rgba(255, 255, 255, 0.55);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+	content: "";
+	height: 1.3em;
+	left: 50%;
+	position: absolute;
+	top: -0.6em;
+	transform: translateX(-50%) rotate(-4deg);
+	width: 4.8em;
+}
+
+.sticky-note-1 {
+	background: #ffd3e1;
+}
+
+.sticky-note-2 {
+	background: #cfe5ff;
+}
+
+.sticky-note a {
+	color: var(--m-ink);
+	display: flex;
+	flex-direction: column;
+	gap: 0.4em;
+	height: 100%;
+}
+
+.sticky-note time {
+	color: rgba(0, 0, 0, 0.64);
+	font-size: 0.75em;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.sticky-title {
+	font-size: 1.2em;
+	line-height: 1.15;
+}
+
+.sticky-more {
+	color: var(--m-blue);
+	font-size: 0.85em;
+	margin-top: auto;
+}
+
+.sticky-note a:hover .sticky-title {
+	text-decoration: underline;
+	text-decoration-thickness: 2px;
+}
+
+.writing-note {
+	max-width: 30em;
+}
+
+/* Away from the keyboard */
+
+.life-copy {
+	max-width: 36em;
+}
+
+.life-grid {
+	display: grid;
+	gap: 1.6rem 1rem;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	margin-top: 1.4em !important;
+}
+
+.life-item {
+	align-content: start;
+	display: grid;
+	gap: 0.3em;
+	justify-items: center;
+	text-align: center;
+}
+
+.life-family {
+	grid-column: 1 / -1;
+}
+
+.life-art {
+	width: 7em;
+}
+
+.life-family .life-art {
+	width: min(100%, 18em);
+}
+
+.life-cap {
+	font-size: 0.95em;
+}
+
+html:not(.board-js) .life-grid {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4em 1.4em;
+}
+
+html:not(.board-js) .life-item {
+	display: block;
+	text-align: left;
+}
+
+/* Say hi */
+
+.hi-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2.6rem 2.6rem;
+	margin: 1.6em 0.4em !important;
+}
+
+.hi-art {
+	margin: 1rem auto;
+	width: min(60%, 14rem);
+}
+
+/* ------------------------------------------------------------------------- *
+ * Board mode: one canvas, fixed-size frames, camera driven by scroll.
+ * ------------------------------------------------------------------------- */
+
+html.board-on {
+	scroll-behavior: auto;
+}
+
+.board-on .board-stage {
+	background: radial-gradient(ellipse at 50% 40%, #efeee9 0%, #dcd9d1 85%);
+	height: 100vh;
+	overflow: hidden;
+	overflow: clip;
+	position: sticky;
+	top: 0;
+}
+
+.board-on .board {
+	left: 0;
+	position: absolute;
+	top: 0;
+	transform-origin: 0 0;
+}
+
+.board-on .board.is-moving {
+	will-change: transform;
+}
+
+.board-on .board-ink {
+	left: 0;
+	overflow: visible;
+	pointer-events: none;
+	position: absolute;
+	top: 0;
+}
+
+.board-ghosts {
+	opacity: 0.06;
+}
+
+.board-on .frame {
+	font-size: 30px;
+	height: 1000px;
+	line-height: 1.34;
+	margin: 0;
+	max-width: none;
+	padding: 64px 90px 56px;
+	position: absolute;
+	width: 1600px;
+}
+
+.board-on .b-title {
+	font-size: 112px;
+	margin: 0 0 18px;
+}
+
+.board-on .frame-projects,
+.board-on .frame-thinking,
+.board-on .frame-writing {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+}
+
+.board-on .frame-work,
+.board-on .frame-life,
+.board-on .frame-hi {
+	align-content: center;
+}
+
+/* Hello */
+
+.board-on .frame-hello {
+	align-items: center;
+	column-gap: 40px;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 540px;
+	grid-template-rows: 1fr auto;
+}
+
+.board-on .hello-copy {
+	grid-column: 1;
+	grid-row: 1 / 3;
+}
+
+.board-on .b-title-xl {
+	font-size: 150px;
+	margin: 6px 0 20px;
+}
+
+.board-on .hello-lede {
+	font-size: 56px;
+	margin-bottom: 22px;
+}
+
+.board-on .hello-intro {
+	font-size: 31px;
+	margin-bottom: 40px;
+	max-width: 780px;
+}
+
+.board-on .hello-actions {
+	font-size: 30px;
+	gap: 28px;
+}
+
+.board-on .hello-art {
+	align-self: end;
+	grid-column: 2;
+	grid-row: 1;
+	width: 540px;
+}
+
+.board-on .hello-note {
+	font-size: 32px;
+	grid-column: 2;
+	grid-row: 2;
+	justify-self: start;
+	margin: 90px 0 40px -120px;
+}
+
+/* Day job */
+
+.board-on .frame-work {
+	column-gap: 60px;
+	display: grid;
+	grid-template-areas:
+		"title title"
+		"lede art"
+		"flow flow"
+		"list callout";
+	grid-template-columns: minmax(0, 1fr) 400px;
+}
+
+.board-on .frame-work .b-title { grid-area: title; }
+
+.board-on .work-lede {
+	align-self: center;
+	grid-area: lede;
+	max-width: 900px;
+}
+
+.board-on .work-art {
+	align-self: start;
+	grid-area: art;
+	margin: -60px 0 0;
+	width: 400px;
+}
+
+.board-on .flow {
+	align-items: center;
+	gap: 0 10px;
+	grid-area: flow;
+	grid-template-columns: auto minmax(150px, 1fr) auto minmax(150px, 1fr) auto;
+	margin: 10px 0 46px;
+}
+
+.board-on .flow-box {
+	padding: 18px 26px;
+}
+
+.board-on .flow-label {
+	font-size: 46px;
+}
+
+.board-on .flow-tag {
+	align-self: start;
+	font-size: 25px;
+	justify-self: center;
+	margin: -4px 0 0 !important;
+	padding-left: 0;
+	text-align: center;
+}
+
+.board-on .work-list {
+	align-self: start;
+	grid-area: list;
+}
+
+.board-on .work-list li {
+	margin: 0 0 12px;
+	padding-left: 44px;
+}
+
+.board-on .work-callout {
+	align-self: start;
+	grid-area: callout;
+	margin: 8px 0 0 !important;
+	padding: 20px 26px;
+}
+
+/* Projects */
+
+.board-on .frame-projects {
+	height: 1100px;
+}
+
+.board-on .projects-lede {
+	max-width: 1120px;
+}
+
+.board-on .project-grid {
+	gap: 44px 40px;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	margin: 34px 0 34px !important;
+}
+
+.board-on .project {
+	min-height: 236px;
+	padding: 24px 24px 20px;
+}
+
+.board-on .project-link,
+.board-on .project-games {
+	gap: 18px;
+	grid-template-columns: 104px minmax(0, 1fr);
+}
+
+.board-on .project-icon {
+	width: 104px;
+}
+
+.board-on .project-name {
+	font-size: 36px;
+}
+
+.board-on .project-status {
+	font-size: 24px;
+}
+
+.board-on .project-desc {
+	font-size: 26px;
+}
+
+.board-on .projects-more {
+	font-size: 32px;
+}
+
+/* Things I think about */
+
+.board-on .frame-thinking .b-title {
+	text-align: center;
+}
+
+.board-on .mind {
+	align-items: center;
+	gap: 26px 80px;
+	grid-template-areas:
+		"software center ai"
+		"design center hardware"
+		"wordpress center life";
+	grid-template-columns: minmax(0, 1fr) 360px minmax(0, 1fr);
+	margin: 10px 0 30px;
+}
+
+.board-on .mind-center {
+	grid-area: center;
+	padding: 20px 30px;
+}
+
+.board-on .mind-bulb {
+	width: 170px;
+}
+
+.board-on .mind-center-label {
+	font-size: 52px;
+}
+
+.board-on .mind-software { grid-area: software; }
+.board-on .mind-ai { grid-area: ai; }
+.board-on .mind-design { grid-area: design; }
+.board-on .mind-hardware { grid-area: hardware; }
+.board-on .mind-wordpress { grid-area: wordpress; }
+.board-on .mind-life { grid-area: life; }
+
+.board-on .mind-node {
+	gap: 22px;
+	grid-template-columns: 96px auto;
+	justify-self: start;
+}
+
+.board-on .mind-software,
+.board-on .mind-design,
+.board-on .mind-wordpress {
+	justify-self: end;
+}
+
+.board-on .mind-icon {
+	width: 96px;
+}
+
+.board-on .mind-label {
+	font-size: 46px;
+}
+
+.board-on .mind-note {
+	font-size: 27px;
+}
+
+.board-on .mind-lately {
+	max-width: 1060px;
+	padding: 16px 26px;
+	text-align: center;
+}
+
+/* Latest writing */
+
+.board-on .notes {
+	gap: 60px;
+	grid-template-columns: repeat(3, 400px);
+	margin: 44px 0 46px !important;
+}
+
+.board-on .sticky-note {
+	min-height: 300px;
+	padding: 40px 34px 30px;
+}
+
+.board-on .sticky-note time {
+	font-size: 24px;
+}
+
+.board-on .sticky-title {
+	font-size: 38px;
+}
+
+.board-on .sticky-more {
+	font-size: 26px;
+}
+
+.board-on .writing-more {
+	font-size: 34px;
+}
+
+.board-on .writing-note {
+	font-size: 28px;
+	max-width: 900px;
+}
+
+/* Away from the keyboard */
+
+.board-on .frame-life {
+	column-gap: 70px;
+	display: grid;
+	grid-template-areas:
+		"title title"
+		"copy grid";
+	grid-template-columns: 540px minmax(0, 1fr);
+}
+
+.board-on .frame-life .b-title { grid-area: title; }
+
+.board-on .life-copy {
+	font-size: 32px;
+	grid-area: copy;
+	margin-top: 30px !important;
+}
+
+.board-on .life-grid {
+	align-content: start;
+	gap: 36px 20px;
+	grid-area: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	margin: 0 !important;
+}
+
+.board-on .life-art {
+	height: 150px;
+	width: auto;
+}
+
+.board-on .life-art > svg {
+	height: 100%;
+	width: auto;
+}
+
+.board-on .life-family .life-art {
+	height: 290px;
+}
+
+/* Keep the wide doodles (bat and ball, paper plane) inside their grid cells. */
+.board-on .life-item:not(.life-family) .life-art,
+.board-on .life-item:not(.life-family) .life-art > svg {
+	max-width: 100%;
+}
+
+.board-on .life-cap {
+	font-size: 28px;
+}
+
+/* Say hi */
+
+.board-on .frame-hi {
+	column-gap: 60px;
+	display: grid;
+	grid-template-areas:
+		"title title"
+		"copy art"
+		"links art"
+		"replay replay";
+	grid-template-columns: minmax(0, 1fr) 380px;
+}
+
+.board-on .frame-hi .b-title { grid-area: title; }
+
+.board-on .hi-copy {
+	font-size: 40px;
+	grid-area: copy;
+	margin-top: 20px !important;
+}
+
+.board-on .hi-links {
+	display: grid;
+	gap: 44px 50px;
+	grid-area: links;
+	grid-template-columns: repeat(2, max-content);
+	margin: 30px 0 0 16px !important;
+}
+
+.board-on .hi-links .b-btn {
+	font-size: 40px;
+	padding: 12px 26px;
+}
+
+.board-on .hi-art {
+	align-self: center;
+	grid-area: art;
+	margin: 0;
+	width: 380px;
+}
+
+.board-on .hi-replay {
+	font-size: 32px;
+	grid-area: replay;
+	margin: 70px 0 0 !important;
+}
+
+.board-on .hi-replay .b-link {
+	margin-right: 18px;
+}
+
+/* Zoomed out: click a frame to fly back to it. */
+
+.board-overview .board .frame {
+	cursor: zoom-in;
+}
+
+.board-overview .board .frame * {
+	pointer-events: none;
+}
+
+.board-overview .board .frame:hover {
+	outline: 18px dashed rgba(42, 93, 180, 0.35);
+	outline-offset: 50px;
+}
+
+/* Marker cursor -------------------------------------------------------------- */
+
+.board-marker {
+	height: 0;
+	left: 0;
+	opacity: 0;
+	pointer-events: none;
+	position: fixed;
+	top: 0;
+	transform-origin: 0 0;
+	transition: opacity 0.25s ease;
+	width: 0;
+	will-change: transform;
+	z-index: 45;
+}
+
+.board-marker.is-on {
+	opacity: 1;
+}
+
+.board-marker svg {
+	filter: drop-shadow(5px 10px 7px rgba(30, 30, 20, 0.22));
+	left: -26px;
+	overflow: visible;
+	position: absolute;
+	top: -26px;
+}
+
+.board-marker .mk-color {
+	fill: var(--mc, #25282c);
+}
+
+/* Chapter bar ---------------------------------------------------------------- */
+
+.board-hud {
+	align-items: center;
+	background: rgba(255, 255, 255, 0.94);
+	border: 2px solid #25282c;
+	border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px;
+	bottom: 22px;
+	box-shadow: 3px 4px 0 rgba(37, 40, 44, 0.85);
+	color: #25282c;
+	display: flex;
+	font-family: "Patrick Hand", "Segoe Print", cursive;
+	font-size: 18px;
+	gap: 14px;
+	left: 50%;
+	padding: 7px 18px 7px 8px;
+	position: fixed;
+	transform: translateX(-50%);
+	transition:
+		opacity 0.3s ease,
+		transform 0.3s ease;
+	z-index: 50;
+}
+
+.board-hud.is-hidden {
+	opacity: 0;
+	pointer-events: none;
+	transform: translate(-50%, 24px);
+}
+
+.hud-play {
+	align-items: center;
+	background: #25282c;
+	border: 0;
+	border-radius: 50%;
+	color: #fff;
+	cursor: pointer;
+	display: grid;
+	height: 40px;
+	justify-items: center;
+	padding: 0;
+	width: 40px;
+}
+
+.hud-play:hover {
+	background: #2a5db4;
+}
+
+.hud-play svg {
+	fill: currentColor;
+	height: 18px;
+	width: 18px;
+}
+
+.hud-list {
+	display: flex;
+	gap: 6px;
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.hud-seg {
+	align-items: center;
+	background: none;
+	border: 0;
+	cursor: pointer;
+	display: grid;
+	height: 26px;
+	padding: 0;
+	width: 34px;
+}
+
+.hud-seg i {
+	background: linear-gradient(90deg, #25282c calc(var(--p, 0) * 100%), rgba(37, 40, 44, 0.55) 0);
+	border-radius: 3px;
+	display: block;
+	height: 5px;
+	transition: height 0.2s ease;
+}
+
+.hud-seg:hover i,
+.hud-seg[aria-current] i {
+	height: 8px;
+}
+
+.hud-label {
+	min-width: 13.5em;
+	white-space: nowrap;
+}
+
+.hud-hint {
+	border: 1.5px solid #c5c9ce;
+	border-radius: 6px;
+	color: #6f747a;
+	display: none;
+	font-size: 15px;
+	padding: 0 6px;
+	white-space: nowrap;
+}
+
+.board-playing .hud-hint {
+	display: inline-block;
+}
+
+.hud-page {
+	appearance: none;
+	background: none;
+	border: 0;
+	border-left: 1.5px solid #c5c9ce;
+	color: #25282c;
+	cursor: pointer;
+	font: inherit;
+	padding: 4px 0 4px 14px;
+	text-decoration: underline;
+	text-decoration-thickness: 1.5px;
+	text-underline-offset: 0.2em;
+	white-space: nowrap;
+}
+
+.hud-page:hover {
+	color: #2a5db4;
+}
+
+.board-hud :focus-visible {
+	outline: 3px solid #2a5db4;
+	outline-offset: 2px;
+}
+
+/* Windows High Contrast and other forced-colour modes ------------------------- */
+
+@media (forced-colors: active) {
+	.hud-seg {
+		border: 1px solid ButtonText;
+	}
+
+	.hud-seg[aria-current] {
+		border-color: Highlight;
+	}
+
+	.hud-seg i {
+		background: linear-gradient(90deg, CanvasText calc(var(--p, 0) * 100%), GrayText 0);
+		forced-color-adjust: none;
+	}
+
+	.ink {
+		stroke: CanvasText;
+	}
+
+	.board-surface rect {
+		fill: Canvas;
+	}
+
+	.board-ghosts {
+		display: none;
+	}
+}
+
+/* Print: board.js switches to the stacked page with every frame drawn. Hand-drawn
+ * boxes and arrows were measured for the screen, so leave them off paper. ------- */
+
+@media print {
+	.board-hud,
+	.board-marker,
+	.board-only,
+	.stack-only,
+	.view-switch,
+	.frame-ink,
+	.board-ink {
+		display: none !important;
+	}
+
+	.w-off {
+		clip-path: none;
+	}
+
+	.frame {
+		break-inside: avoid;
+	}
+
+	body.home-board {
+		background: #fff;
+	}
+}
