@@ -22,13 +22,13 @@ get_header();
 		<div class="about-copy entry-content">
 			<section aria-labelledby="work-heading">
 				<h2 id="work-heading"><?php esc_html_e( 'The work', 'maxschmeling' ); ?></h2>
-				<p><?php esc_html_e( 'I lead software teams at Automattic and spend much of my time around WordPress, publishing workflows, real-time collaboration, and tools for people who make things on the web. I’m most interested in the point where solid engineering, thoughtful design, and real human needs meet.', 'maxschmeling' ); ?></p>
+				<p><?php esc_html_e( 'I lead a software team at Automattic and spend much of my time around WordPress, publishing workflows, real-time collaboration, and tools for people who make things on the web. I’m most interested in the point where solid engineering, thoughtful design, and real human needs meet.', 'maxschmeling' ); ?></p>
 				<p><?php esc_html_e( 'I’ve worked across product development, platform engineering, and open-source software. This site is where I document what I’m learning: technical decisions, experiments, talks, unfinished ideas, and the occasional strong opinion earned the hard way.', 'maxschmeling' ); ?></p>
 			</section>
 
 			<section aria-labelledby="building-heading">
 				<h2 id="building-heading"><?php esc_html_e( 'Always building', 'maxschmeling' ); ?></h2>
-				<p><?php esc_html_e( 'Side projects are how I explore. Clipisode is my long-running experiment in collaborative video creation. BlendedCal helps families make sense of overlapping schedules. GradeWatch turns school data into something more useful. Some projects become products; others are simply a good excuse to learn a new system.', 'maxschmeling' ); ?></p>
+				<p><?php esc_html_e( 'Side projects are how I explore. Clipisode is my long-running experiment in collaborative video creation. BlendedCal blends all of a family’s calendars and team feeds into one. GradeWatch turns school data into something more useful. Some projects become products; others are simply a good excuse to learn a new system.', 'maxschmeling' ); ?></p>
 				<p><?php esc_html_e( 'Lately, that curiosity keeps pulling me toward AI, connected hardware, developer tools, and the new kinds of interfaces they make possible.', 'maxschmeling' ); ?></p>
 			</section>
 

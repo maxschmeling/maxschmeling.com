@@ -239,7 +239,7 @@ function maxschmeling_board_projects(): array {
 			'name'        => 'BlendedCal',
 			'url'         => 'https://blendedcal.com/',
 			'status'      => __( 'Live', 'maxschmeling' ),
-			'description' => __( 'One clean shared calendar for blended families.', 'maxschmeling' ),
+			'description' => __( 'Blends every calendar feed into one view for busy families.', 'maxschmeling' ),
 			'doodle'      => 'calendar',
 			'ink'         => 'purple',
 		),
@@ -463,3 +463,124 @@ function maxschmeling_board_body_class( array $classes ): array {
 	return $classes;
 }
 add_filter( 'body_class', 'maxschmeling_board_body_class' );
+
+/**
+ * The share card drawn in the whiteboard style: 1200×630, with Max's photo.
+ *
+ * @return array{url: string, width: int, height: int, alt: string}
+ */
+function maxschmeling_share_image(): array {
+	return array(
+		'url'    => add_query_arg( 'ver', wp_get_theme()->get( 'Version' ), get_theme_file_uri( 'assets/images/og-image.png' ) ),
+		'width'  => 1200,
+		'height' => 630,
+		'alt'    => __( 'A whiteboard with “Hi, I’m Max. I build useful things for the web.” written in marker, next to a photo of Max circled in green.', 'maxschmeling' ),
+	);
+}
+
+/**
+ * Title and description for sharing the homepage.
+ *
+ * @return array{title: string, description: string}
+ */
+function maxschmeling_share_text(): array {
+	return array(
+		'title'       => get_bloginfo( 'name' ),
+		'description' => __( 'I build useful things for the web. Software developer and engineering lead in Kansas City.', 'maxschmeling' ),
+	);
+}
+
+/**
+ * Whether a share image is the Open Graph plugin's site-wide default (or missing).
+ *
+ * @param string $image Image URL chosen by the plugin.
+ */
+function maxschmeling_is_default_share_image( string $image ): bool {
+	$image = trim( $image );
+	if ( '' === $image ) {
+		return true;
+	}
+	$options = get_option( 'wonderm00n_open_graph_settings' );
+	$default = is_array( $options ) && isset( $options['fb_image'] ) ? trim( (string) $options['fb_image'] ) : '';
+
+	return '' !== $default && $image === $default;
+}
+
+/*
+ * The "Open Graph and Twitter Card Tags" plugin prints the share tags. On the homepage it only
+ * knows the page title ("Home"), so the theme supplies the title, description, and share card.
+ * Anywhere the plugin would fall back to its default image, it gets the share card too.
+ */
+add_filter(
+	'fb_og_title',
+	static function ( $title ) {
+		return is_front_page() ? maxschmeling_share_text()['title'] : $title;
+	}
+);
+add_filter(
+	'fb_og_desc',
+	static function ( $desc ) {
+		return is_front_page() ? maxschmeling_share_text()['description'] : $desc;
+	}
+);
+add_filter(
+	'fb_og_image',
+	static function ( $image ) {
+		return is_front_page() || maxschmeling_is_default_share_image( (string) $image ) ? maxschmeling_share_image()['url'] : $image;
+	}
+);
+add_filter(
+	'fb_og_output',
+	static function ( $html ) {
+		$card = maxschmeling_share_image();
+		if ( ! is_string( $html ) || false === strpos( $html, esc_attr( $card['url'] ) ) ) {
+			return $html;
+		}
+		$extra = sprintf(
+			"  <meta property=\"og:image:width\" content=\"%d\"/>\n  <meta property=\"og:image:height\" content=\"%d\"/>\n  <meta property=\"og:image:alt\" content=\"%s\"/>\n  <meta name=\"twitter:image:alt\" content=\"%s\"/>\n",
+			$card['width'],
+			$card['height'],
+			esc_attr( $card['alt'] ),
+			esc_attr( $card['alt'] )
+		);
+		$end = strpos( $html, '<!-- END' );
+		if ( false === $end ) {
+			return $html . $extra;
+		}
+		$line = strrpos( substr( $html, 0, $end ), "\n" );
+
+		return substr_replace( $html, $extra, false === $line ? $end : $line + 1, 0 );
+	}
+);
+
+/**
+ * Print share tags for the homepage when the Open Graph plugin isn't active.
+ */
+function maxschmeling_share_tags_fallback(): void {
+	if ( defined( 'WEBDADOS_FB_VERSION' ) || ! is_front_page() ) {
+		return;
+	}
+	$card = maxschmeling_share_image();
+	$text = maxschmeling_share_text();
+	$tags = array(
+		'og:type'             => 'website',
+		'og:site_name'        => get_bloginfo( 'name' ),
+		'og:title'            => $text['title'],
+		'og:description'      => $text['description'],
+		'og:url'              => home_url( '/' ),
+		'og:image'            => $card['url'],
+		'og:image:width'      => (string) $card['width'],
+		'og:image:height'     => (string) $card['height'],
+		'og:image:alt'        => $card['alt'],
+		'twitter:card'        => 'summary_large_image',
+		'twitter:title'       => $text['title'],
+		'twitter:description' => $text['description'],
+		'twitter:image'       => $card['url'],
+		'twitter:image:alt'   => $card['alt'],
+	);
+	foreach ( $tags as $key => $value ) {
+		$attr = 0 === strpos( $key, 'og:' ) ? 'property' : 'name';
+		printf( "<meta %s=\"%s\" content=\"%s\" />\n", $attr, esc_attr( $key ), esc_attr( $value ) );
+	}
+}
+add_action( 'wp_head', 'maxschmeling_share_tags_fallback', 5 );

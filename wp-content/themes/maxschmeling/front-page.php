@@ -97,11 +97,11 @@ $maxschmeling_note_tilts = array( '-2.5deg', '1.8deg', '-1deg' );
 
 				<section class="frame frame-work" id="work" data-x="2150" data-y="320" data-chapter="<?php esc_attr_e( 'The day job', 'maxschmeling' ); ?>" aria-labelledby="work-title">
 					<h2 class="b-title" id="work-title" data-title data-ink="green"><?php esc_html_e( 'The day job', 'maxschmeling' ); ?></h2>
-					<p class="work-lede" data-write><?php esc_html_e( 'I lead software teams at Automattic and spend much of my time around WordPress, publishing workflows, real-time collaboration, and tools for people who make things on the web.', 'maxschmeling' ); ?></p>
+					<p class="work-lede" data-write><?php esc_html_e( 'I lead a software team at Automattic and spend much of my time around WordPress, publishing workflows, real-time collaboration, and tools for people who make things on the web.', 'maxschmeling' ); ?></p>
 
 					<div class="flow">
 						<p class="flow-box" id="flow-a" data-deco="box" data-ink="ink"><span class="flow-label" data-title data-ink="ink"><?php esc_html_e( 'Automattic', 'maxschmeling' ); ?></span></p>
-						<p class="flow-tag" data-write data-ink="gray"><?php esc_html_e( 'leading teams', 'maxschmeling' ); ?></p>
+						<p class="flow-tag" data-write data-ink="gray"><?php esc_html_e( 'leading a team', 'maxschmeling' ); ?></p>
 						<i class="flow-link" data-link="#flow-a #flow-b" data-ink="ink" aria-hidden="true"></i>
 						<p class="flow-box" id="flow-b" data-deco="box" data-ink="blue"><span class="flow-label" data-title data-ink="blue"><?php esc_html_e( 'WordPress', 'maxschmeling' ); ?></span></p>
 						<p class="flow-tag" data-write data-ink="gray"><?php esc_html_e( 'building tools', 'maxschmeling' ); ?></p>
@@ -110,7 +110,7 @@ $maxschmeling_note_tilts = array( '-2.5deg', '1.8deg', '-1deg' );
 					</div>
 
 					<ul class="work-list">
-						<li data-deco="dot" data-ink="green"><span data-write><?php esc_html_e( 'Leading software teams', 'maxschmeling' ); ?></span></li>
+						<li data-deco="dot" data-ink="green"><span data-write><?php esc_html_e( 'Leading a software team', 'maxschmeling' ); ?></span></li>
 						<li data-deco="dot" data-ink="blue"><span data-write><?php esc_html_e( 'Publishing workflows & real-time collaboration', 'maxschmeling' ); ?></span></li>
 						<li data-deco="dot" data-ink="red"><span data-write><?php esc_html_e( 'Tools for people who make things on the web', 'maxschmeling' ); ?></span></li>
 					</ul>
